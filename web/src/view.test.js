@@ -26,6 +26,8 @@ test('describeMap names the top and bottom countries', () => {
   assert.equal(describeMap({ name: 'Coffee', unit: 'kg', year: 2024, data, names, fmt }),
     'Map of Coffee (kg) in 2024. 7 countries have data. Highest: Gland 7, Fland 6, Eland 5. '
     + 'Lowest: Aland 1, Bland 2, Cland 3. Use Find a country for any one country.');
+  assert.ok(describeMap({ name: 'GDP (current US$)', unit: 'current US$', year: 2024, data, names, fmt })
+    .startsWith('Map of GDP (current US$) in 2024.')); // the unit is not repeated
   assert.equal(describeMap({ name: 'X', unit: '', year: 2024, data: { A: { 2024: 1 } }, names, fmt }),
     'Map of X in 2024. Only Aland 1 has data.');
   assert.equal(describeMap({ name: 'X', unit: '', year: 1990, data, names, fmt }),

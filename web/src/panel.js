@@ -1,3 +1,5 @@
+import { t } from './i18n.js';
+
 const SVG = 'http://www.w3.org/2000/svg';
 const W = 280;
 const H = 70;
@@ -45,12 +47,13 @@ export function showPanel({ name, iso3, meta, data, year, fmt, color }) {
   const set = (id, text) => { document.getElementById(id).textContent = text; };
 
   set('p-name', name);
-  set('p-value', v == null ? 'No data' : `${fmt.format(v)} ${meta.unit}`.trim());
-  set('p-rank', r ? `#${r.rank} highest of ${r.of} countries in ${year}` : `No value for ${year}`);
+  set('p-value', v == null ? t('noData') : `${fmt.format(v)} ${meta.unit}`.trim());
+  set('p-rank', r ? t('rank', { rank: r.rank, of: r.of, year }) : t('noValue', { year }));
   const years = Object.keys(byYear).map(Number);
-  set('p-span', years.length ? `${Math.min(...years)}–${Math.max(...years)}, ${years.length} years of data` : 'No data in any year');
+  set('p-span', years.length
+    ? t('span', { from: Math.min(...years), to: Math.max(...years), n: years.length }) : t('noDataAnyYear'));
   const spark = sparkline(byYear, meta.years, year, v == null ? 'transparent' : color(v));
-  spark.setAttribute('aria-label', `${name}: ${meta.name} over time`);
+  spark.setAttribute('aria-label', t('sparkLabel', { country: name, stat: meta.name }));
   document.getElementById('p-spark').replaceChildren(spark);
   panel.hidden = false;
 }

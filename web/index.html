@@ -3,53 +3,54 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Global Statistics Globe</title>
+    <title data-i18n="title">Global Statistics Globe</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <div id="globe" role="img" aria-label="Interactive globe colored by the chosen statistic"></div><!-- the summary below is read right after it in reading order -->
+    <div id="globe" role="img" aria-label="Interactive globe colored by the chosen statistic" data-i18n-aria-label="globeLabel"></div><!-- the summary below is read right after it in reading order -->
     <p id="globe-desc" class="visually-hidden"></p>
 
-    <nav class="card sidebar" aria-label="Choose a statistic or country" tabindex="-1"><!-- tabindex: taps inside keep focus here, which keeps the phone list open -->
-      <label class="visually-hidden" for="q">Search statistics</label>
-      <input id="q" type="search" placeholder="Search 1,800+ statistics…" autocomplete="off" />
-      <label class="visually-hidden" for="country">Find a country</label>
-      <input id="country" type="search" list="country-list" placeholder="Find a country…" autocomplete="off" />
+    <nav class="card sidebar" aria-label="Choose a statistic or country" data-i18n-aria-label="navLabel" tabindex="-1"><!-- tabindex: taps inside keep focus here, which keeps the phone list open -->
+      <label class="visually-hidden" for="q" data-i18n="searchLabel">Search statistics</label>
+      <input id="q" type="search" placeholder="Search 1,800+ statistics…" data-i18n-placeholder="searchPlaceholder" autocomplete="off" />
+      <label class="visually-hidden" for="country" data-i18n="countryLabel">Find a country</label>
+      <input id="country" type="search" list="country-list" placeholder="Find a country…" data-i18n-placeholder="countryPlaceholder" autocomplete="off" />
       <datalist id="country-list"></datalist>
-      <div class="chips" id="topics" role="group" aria-label="Filter by topic"></div>
+      <div class="chips" id="topics" role="group" aria-label="Filter by topic" data-i18n-aria-label="topicsLabel"></div>
       <p class="count" id="count" aria-live="polite"></p>
       <div class="results" id="results"></div>
       <fieldset class="quakes">
-        <legend class="visually-hidden">Earthquakes</legend>
-        <label class="eq-toggle"><input type="checkbox" id="eq-on" /> Live earthquakes (USGS)</label>
+        <legend class="visually-hidden" data-i18n="earthquakes">Earthquakes</legend>
+        <label class="eq-toggle"><input type="checkbox" id="eq-on" /> <span data-i18n="eqToggle">Live earthquakes (USGS)</span></label>
         <div class="eq-options" id="eq-options" hidden>
-          <label class="visually-hidden" for="eq-win">Time window</label>
+          <label class="visually-hidden" for="eq-win" data-i18n="eqWindow">Time window</label>
           <select id="eq-win"></select>
-          <label class="visually-hidden" for="eq-mag">Minimum magnitude</label>
+          <label class="visually-hidden" for="eq-mag" data-i18n="eqMag">Minimum magnitude</label>
           <select id="eq-mag"></select>
         </div>
         <p class="count" id="eq-status" aria-live="polite"></p>
       </fieldset>
+      <label class="lang"><span data-i18n="language">Language</span> <select id="lang"></select></label>
     </nav>
 
     <header class="card title">
       <p class="eyebrow" id="topic"></p>
-      <h1 id="name">Loading…</h1>
+      <h1 id="name" data-i18n="loading">Loading…</h1>
       <div class="year-row" id="year-row">
-        <label class="visually-hidden" for="year">Year</label>
+        <label class="visually-hidden" for="year" data-i18n="year">Year</label>
         <input id="year" type="range" step="1" />
       </div>
       <p class="year" id="year-label"></p>
       <details>
-        <summary>About this data</summary>
+        <summary data-i18n="about">About this data</summary>
         <p id="about"></p>
         <p id="about-also"></p>
-        <a id="about-link" target="_blank" rel="noopener">Open at the source</a>
+        <a id="about-link" target="_blank" rel="noopener" data-i18n="openSource">Open at the source</a>
       </details>
     </header>
 
     <aside class="card panel" id="panel" hidden aria-live="polite">
-      <button class="close" id="p-close" type="button" aria-label="Close country details">×</button>
+      <button class="close" id="p-close" type="button" aria-label="Close country details" data-i18n-aria-label="closePanel">×</button>
       <h2 id="p-name"></h2>
       <p class="p-value" id="p-value"></p>
       <p class="m" id="p-rank"></p>
@@ -57,12 +58,12 @@
       <p class="m small" id="p-span"></p>
     </aside>
 
-    <aside class="card legend" id="legend" aria-label="Legend" hidden>
+    <aside class="card legend" id="legend" aria-label="Legend" data-i18n-aria-label="legend" hidden>
       <div class="bar" id="bar" aria-hidden="true"></div>
       <div class="ends"><span id="lo"></span><span id="hi"></span></div>
       <p class="unit" id="unit"></p>
-      <p class="nodata"><span class="swatch"></span>No data</p>
-      <p class="source">Source: <a id="source" target="_blank" rel="noopener"></a> · <span id="license"></span></p>
+      <p class="nodata"><span class="swatch"></span><span data-i18n="noData">No data</span></p>
+      <p class="source"><span data-i18n="source">Source:</span> <a id="source" target="_blank" rel="noopener"></a> · <span id="license"></span></p>
     </aside>
 
     <p class="card error" id="error" role="alert" hidden></p>
