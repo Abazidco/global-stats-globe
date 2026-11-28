@@ -16,7 +16,7 @@ def file_name(indicator_id):
 def write_json(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
-        json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump(obj, f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)  # browsers reject NaN
 
 
 def rounded(coords):
@@ -36,15 +36,68 @@ def shapes(raw):
     ]}
 
 
+SOURCE_RANK = {"owid": 0, "wb": 1, "faostat": 2, "sdg": 3}  # hand-picked OWID charts first, the flaky SDG API last
+
+
+def duplicates(con, min_matches=30, cover=0.8, agree=0.9):
+    """Statistics that another source publishes with the same numbers -> {dropped id: kept id}.
+
+    Two indicators from different sources count as one statistic when they cover the same ground (at least `cover`
+    of the smaller one's country-years are in both) and agree there (at least `agree` of those values are within
+    5%, since sources revise and round differently).
+    Pairs from one source are left alone: those are separate definitions (such as World Bank "linked series").
+    """
+    # candidates first, cheaply: pairs with many values equal to 3 significant digits in the same country and year;
+    # 0, 1 and 100 are left out there because unrelated shares and flags hit them all the time
+    pairs = con.execute("""
+        WITH r AS (
+            SELECT indicator_id id, iso3, year, round(value, 2 - floor(log10(abs(value)))::INT) rv
+            FROM observations WHERE isfinite(value) AND value NOT IN (0, 1, -1, 100)),
+        cand AS (
+            SELECT a.id a, b.id b FROM r a JOIN r b
+              ON a.iso3 = b.iso3 AND a.year = b.year AND a.rv = b.rv AND a.id < b.id
+             AND split_part(a.id, ':', 1) <> split_part(b.id, ':', 1)
+            GROUP BY a.id, b.id HAVING count(*) >= ?),
+        o AS (SELECT indicator_id id, iso3, year, value v FROM observations WHERE isfinite(value)),
+        n AS (SELECT id, count(*) n FROM o GROUP BY id)
+        SELECT c.a, c.b FROM cand c
+        JOIN o x ON x.id = c.a JOIN o y ON y.id = c.b AND y.iso3 = x.iso3 AND y.year = x.year
+        JOIN n na ON na.id = c.a JOIN n nb ON nb.id = c.b
+        GROUP BY c.a, c.b, na.n, nb.n
+        HAVING count(*) >= ? * least(na.n, nb.n)
+           AND sum((abs(x.v - y.v) <= 0.05 * greatest(abs(x.v), abs(y.v)))::INT) >= ? * count(*)""",
+        [min_matches, cover, agree]).fetchall()
+    rank = lambda i: SOURCE_RANK.get(i.split(":")[0], len(SOURCE_RANK))
+    dropped = {}
+    for pair in sorted(pairs):  # sorted, so the same keeper wins on every run
+        keep, drop = sorted(pair, key=rank)
+        if rank(keep) != rank(drop):
+            dropped.setdefault(drop, keep)
+    for drop, keep in dropped.items():
+        while keep in dropped:  # the keeper may itself repeat a higher-ranked source
+            keep = dropped[keep]
+        dropped[drop] = keep
+    return dropped
+
+
 def export(con, out=OUT):
     cols = ["id", "name", "topic", "source", "unit", "description", "license", "source_url", "higher_is"]
+    dropped = duplicates(con)
+    sources = dict(con.execute("SELECT id, source FROM indicators").fetchall())
+    also = {}
+    for drop, keep in dropped.items():
+        also.setdefault(keep, set()).add(sources[drop])
     indicators = []
     for row in con.execute(f"SELECT {', '.join(cols)} FROM indicators ORDER BY topic, name").fetchall():
         meta = dict(zip(cols, row))
+        if meta["id"] in dropped:
+            continue  # shown once, under the preferred source
+        if meta["id"] in also:
+            meta["also"] = sorted(also[meta["id"]] - {meta["source"]})
         data = {}
         for iso3, year, value in con.execute(
-                "SELECT iso3, year, value FROM observations WHERE indicator_id = ? ORDER BY iso3, year",
-                [meta["id"]]).fetchall():
+                "SELECT iso3, year, value FROM observations WHERE indicator_id = ? AND isfinite(value) "
+                "ORDER BY iso3, year", [meta["id"]]).fetchall():
             # whole numbers (counts) stay exact; others keep 6 significant digits, which shrinks files a lot
             data.setdefault(iso3, {})[str(year)] = int(value) if value.is_integer() else float(f"{value:.6g}")
         if not data:
@@ -55,7 +108,9 @@ def export(con, out=OUT):
         indicators.append(meta)
 
     countries = dict(con.execute("SELECT iso3, name FROM countries ORDER BY iso3").fetchall())
-    write_json(os.path.join(out, "data", "catalog.json"), {"countries": countries, "indicators": indicators})
+    # "replaced" keeps old shared links to a dropped duplicate working
+    write_json(os.path.join(out, "data", "catalog.json"),
+               {"countries": countries, "indicators": indicators, "replaced": dropped})
     return indicators
 
 

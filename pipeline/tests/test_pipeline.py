@@ -7,7 +7,7 @@ import pytest
 from pipeline.connectors import faostat, owid, unsdg
 from pipeline.connectors.worldbank import make_meta, topic_for, unit_from_name
 from pipeline.countries import m49_to_iso3, ne_code
-from pipeline.export import export, shapes
+from pipeline.export import duplicates, export, shapes
 from pipeline.load import connect, save_indicator
 
 COUNTRIES = {"DEU": "Germany", "FRA": "France"}
@@ -135,3 +135,21 @@ def test_worldbank_unit_skips_filler():
               "Long definition": "", "Short definition": ""}
     assert make_meta("SP.POP.TOTL.FE", series)["unit"] == ""
     assert make_meta("SP.POP.TOTL", series | {"Indicator Name": "Population, total"})["unit"] == "people"
+
+
+def test_duplicates_keep_one_source_and_skip_nan(tmp_path):
+    con = connect(":memory:")
+    con.execute("INSERT INTO countries VALUES ('DEU', 'Germany')")
+    rows = [("DEU", y, 2.5 + y / 1000) for y in range(1990, 2030)]
+    save_indicator(con, META | {"id": "wb:TB", "source": "World Bank"}, rows)
+    save_indicator(con, META | {"id": "sdg:TB", "source": "UN SDG"}, [(i, y, round(v, 4)) for i, y, v in rows])
+    save_indicator(con, META | {"id": "wb:TB.LINKED"}, rows)  # same source: a separate definition, kept
+    save_indicator(con, META | {"id": "sdg:OTHER", "source": "UN SDG"}, [("DEU", 2020, 7.0), ("DEU", 2021, float("nan"))])
+    assert duplicates(con) == {"sdg:TB": "wb:TB"}
+
+    catalog = {i["id"]: i for i in export(con, str(tmp_path))}
+    assert "sdg:TB" not in catalog and catalog["wb:TB"]["also"] == ["UN SDG"]
+    written = json.loads((tmp_path / "data" / "catalog.json").read_text(encoding="utf-8"))
+    assert written["replaced"] == {"sdg:TB": "wb:TB"}
+    assert "also" not in catalog["wb:TB.LINKED"]
+    assert catalog["sdg:OTHER"]["years"] == [2020, 2020]  # the NaN year is left out

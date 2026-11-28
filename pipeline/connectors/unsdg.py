@@ -1,4 +1,5 @@
 """UN SDG Global Database connector: every SDG series that has one clean value per country and year."""
+import math
 from functools import partial
 
 from pipeline import net
@@ -41,9 +42,9 @@ def pick_rows(records, countries, m49):
     for r in records:
         try:
             iso3, value = m49.get(int(r["geoAreaCode"])), float(r["value"])
-        except (TypeError, ValueError):  # values like '<5' or 'NaN'
+        except (TypeError, ValueError):  # values like '<5'
             continue
-        if iso3 not in countries:
+        if iso3 not in countries or not math.isfinite(value):  # float() accepts 'NaN' and 'inf' without error
             continue
         key = (iso3, int(r["timePeriodStart"]))
         if key in out:

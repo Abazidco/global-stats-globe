@@ -64,6 +64,7 @@ function render(globe, shapes) {
 }
 
 async function selectIndicator(globe, shapes, catalog, search, id, year) {
+  if (Object.hasOwn(catalog.replaced ?? {}, id)) id = catalog.replaced[id]; // an old link to a dropped duplicate
   const meta = catalog.indicators.find((m) => m.id === id);
   if (!meta) throw new Error(`Unknown indicator: ${id}`);
   const mine = ++request;
@@ -82,6 +83,8 @@ async function selectIndicator(globe, shapes, catalog, search, id, year) {
   $('year').max = meta.years[1];
   $('year-row').hidden = meta.years[0] === meta.years[1];
   $('about').textContent = meta.description || 'No description from the source.';
+  $('about-also').textContent = meta.also?.length
+    ? `The same numbers are also published by ${meta.also.join(' and ')}; shown once here.` : '';
   $('about-link').href = meta.source_url;
   showLegend();
   search.setCurrent(id);

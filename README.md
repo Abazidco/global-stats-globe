@@ -1,6 +1,6 @@
 # Global Statistics Globe
 
-An interactive 3D globe of about 1,900 world statistics (population, economy, health, coffee, safety and more) from public sources, plus live earthquakes.
+An interactive 3D globe of about 1,850 world statistics (population, economy, health, coffee, safety and more) from public sources, plus live earthquakes.
 
 Pick a statistic in the search box. Countries color by value, hover for numbers, click a country for its trend over time, and drag the year slider. The link in the address bar reopens the same view.
 
@@ -9,7 +9,7 @@ Pick a statistic in the search box. Countries color by value, hover for numbers,
 | Source | What | License |
 |---|---|---|
 | [World Bank WDI](https://datacatalog.worldbank.org/search/dataset/0037712) | About 1,400 indicators | CC BY 4.0 |
-| [UN SDG Global Database](https://unstats.un.org/sdgs/dataportal) | About 500 SDG series | UN terms of use (cite the source) |
+| [UN SDG Global Database](https://unstats.un.org/sdgs/dataportal) | About 440 SDG series | UN terms of use (cite the source) |
 | [Our World in Data](https://ourworldindata.org) | 21 hand-picked charts | CC BY 4.0. Third-party data keeps its own terms; each chart names its source. |
 | [FAOSTAT](https://www.fao.org/faostat/en/#data/FBS) | Coffee supply per person | CC BY 4.0 |
 | [USGS](https://earthquake.usgs.gov/earthquakes/feed/) | Live earthquakes | Public domain |
@@ -19,7 +19,7 @@ See [SOURCES.md](SOURCES.md) for details and known gaps, and [PLAN.md](PLAN.md) 
 
 ## How it works
 
-Python scripts download every source into one DuckDB file, then export static JSON files that the web page reads. There is no server. A GitHub Action reruns everything weekly and redeploys to GitHub Pages. If a source fails, it keeps that source's previous data and the run is marked as failed.
+Python scripts download every source into one DuckDB file, then export static JSON files that the web page reads. A statistic that two sources publish with the same numbers is shown once, under the first of Our World in Data, World Bank, FAOSTAT and UN SDG; its About section names the other source. There is no server. A GitHub Action reruns everything weekly and redeploys to GitHub Pages. If a source fails, it keeps that source's previous data and the run is marked as failed.
 
 ## Run it locally
 
