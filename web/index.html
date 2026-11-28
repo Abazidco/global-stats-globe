@@ -40,6 +40,7 @@
         <input id="year" type="range" step="1" />
       </div>
       <p class="year" id="year-label"></p>
+      <button class="export-open" id="export-open" type="button">Export PDF</button>
       <details>
         <summary>About this data</summary>
         <p id="about"></p>
@@ -66,6 +67,22 @@
     </aside>
 
     <p class="card error" id="error" role="alert" hidden></p>
+
+    <dialog class="card export" id="export" aria-labelledby="export-title">
+      <form method="dialog">
+        <h2 id="export-title">Export as PDF</h2>
+        <label for="export-year">Year</label>
+        <select id="export-year"></select>
+        <p class="m small">Your browser's print window opens next: choose “Save as PDF” as the printer.</p>
+        <div class="export-actions">
+          <button type="submit" value="cancel">Cancel</button>
+          <button type="submit" value="ok" class="primary">Export</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- filled when exporting; only shown when printing -->
+    <article class="report" id="report"></article>
 
     <script type="module" src="/src/main.js"></script>
   </body>

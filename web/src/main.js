@@ -4,6 +4,7 @@ import { hidePanel, showPanel } from './panel.js';
 import { MAGNITUDES, WINDOWS, initQuakes } from './quakes.js';
 import { latestGoodYear, makeScale } from './scale.js';
 import { initSearch } from './search.js';
+import { buildReport } from './report.js';
 
 const DEFAULT = 'wb:SP.POP.TOTL';
 const NO_DATA = 'rgba(120, 130, 150, 0.35)';
@@ -36,10 +37,11 @@ function tooltip(f) {
   return `<div class="tip"><b>${esc(f.properties.name)}</b>${value}<br><span class="m">${state.year}</span></div>`;
 }
 
+const legendStops = (s) => Array.from({ length: 11 }, (_, i) => s.color(i / 10)).join(', ');
+
 function showLegend() {
   const { meta, s } = state;
-  const stops = Array.from({ length: 11 }, (_, i) => s.color(i / 10)).join(', ');
-  $('bar').style.background = `linear-gradient(to right, ${stops})`;
+  $('bar').style.background = `linear-gradient(to right, ${legendStops(s)})`;
   $('lo').textContent = (s.clippedLo ? '≤ ' : '') + fmt.format(s.lo);
   $('hi').textContent = (s.clippedHi ? '≥ ' : '') + fmt.format(s.hi);
   $('unit').textContent = [meta.unit, s.log ? 'log scale' : ''].filter(Boolean).join(' · ');
@@ -162,6 +164,33 @@ async function main() {
   $('year').addEventListener('input', (e) => { state.year = Number(e.target.value); render(globe, shapes); });
   const close = () => { state.country = null; hidePanel(); };
   $('p-close').addEventListener('click', close);
+
+  // PDF export: choose a year, then the browser's print window saves the report page as a PDF
+  $('export-open').addEventListener('click', () => {
+    const years = [...new Set(Object.values(state.data).flatMap((d) => Object.keys(d)))].map(Number).sort((a, b) => b - a);
+    $('export-year').replaceChildren(...years.map((y) => new Option(y, y, false, y === state.year)));
+    $('export').returnValue = ''; // Escape keeps the last value, so start from none
+    $('export').showModal();
+  });
+  $('export').addEventListener('close', async () => {
+    if ($('export').returnValue !== 'ok') return;
+    const year = Number($('export-year').value);
+    const link = new URL(location);
+    link.searchParams.set('y', year);
+    try {
+      await buildReport({
+        meta: state.meta, data: state.data, year, names: state.names, shapes, scale: state.s.scale, fmt, link: link.href,
+        legend: { stops: legendStops(state.s), lo: $('lo').textContent, hi: $('hi').textContent, note: $('unit').textContent },
+      });
+    } catch (e) {
+      showError(e.message);
+      return;
+    }
+    const title = document.title;
+    document.title = `${state.meta.name} – ${year}`; // the suggested PDF file name
+    addEventListener('afterprint', () => { document.title = title; }, { once: true });
+    print();
+  });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 
   const params = new URLSearchParams(location.search);

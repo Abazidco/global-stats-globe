@@ -114,3 +114,54 @@ details p { max-height: 160px; overflow-y: auto; line-height: 1.45; }
   .panel:not([hidden]) { display: block; top: auto; bottom: 20px; left: 20px; right: 20px; width: auto; transform: none; z-index: 1; }
 }
 #about-also:empty { display: none; }
+
+/* PDF export: button, year dialog */
+.export-open {
+  margin-top: 8px; font: inherit; font-size: 12px; color: var(--accent); background: transparent; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px;
+}
+.export-open:hover { background: rgba(127, 178, 255, 0.1); }
+dialog.export { color: var(--text); width: min(340px, calc(100vw - 40px)); }
+dialog.export::backdrop { background: rgba(2, 4, 8, 0.6); }
+.export h2 { margin: 0 0 12px; font-size: 16px; }
+.export label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.export select {
+  width: 100%; font: inherit; color: var(--text); background: #0d1524; border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 8px;
+}
+.export-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.export-actions button {
+  font: inherit; font-size: 13px; color: var(--text); background: transparent; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 6px; padding: 6px 14px;
+}
+.export-actions .primary { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+
+/* the printed report (A4): only it prints, in dark ink on white */
+.report { display: none; }
+@media print {
+  @page { size: A4; margin: 14mm; }
+  :root, body { background: #fff; color: #111; overflow: visible; }
+  body > :not(.report) { display: none !important; }
+  .report { display: block; font: 10pt/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: #111; }
+  .report * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } /* keep the map and legend colors */
+  .report a { color: #1a4fa0; }
+  .r-eyebrow { margin: 0; font-size: 8pt; letter-spacing: 0.12em; text-transform: uppercase; color: #555; }
+  .report h1 { margin: 2px 0 2px; font-size: 17pt; line-height: 1.25; }
+  .r-year { margin: 0 0 10px; color: #555; }
+  .report img { display: block; width: 100%; height: auto; border: 1px solid #e3e6ea; }
+  .r-legend { width: 60%; margin: 8px 0 10px; font-size: 8.5pt; color: #444; break-inside: avoid; }
+  .r-legend p { margin: 3px 0 0; display: flex; align-items: center; gap: 6px; }
+  .r-bar { height: 8px; border-radius: 4px; }
+  .r-ends { display: flex; justify-content: space-between; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .r-swatch { width: 14px; height: 8px; border-radius: 2px; background: #d9dde3; display: inline-block; }
+  .r-summary { margin: 0 0 10px; }
+  .report table { width: 100%; border-collapse: collapse; font-size: 9pt; font-variant-numeric: tabular-nums; }
+  .report thead { display: table-header-group; } /* the header row repeats on every page */
+  .report th { text-align: left; border-bottom: 1.5px solid #333; padding: 4px 6px; }
+  .report td { border-bottom: 1px solid #e3e6ea; padding: 3px 6px; }
+  .report th:first-child, .report td:first-child { width: 3.5em; color: #555; }
+  .report th:last-child, .report td:last-child { text-align: right; }
+  .report tr { break-inside: avoid; }
+  .report h2 { margin: 16px 0 4px; font-size: 11pt; break-after: avoid; }
+  .r-source { margin: 4px 0 0; font-size: 8.5pt; color: #555; word-break: break-all; }
+}
