@@ -4,12 +4,9 @@ import os
 
 import duckdb
 
-from pipeline.connectors import worldbank
 from pipeline.countries import natural_earth, ne_code
-from pipeline.names_i18n import NAMES
 
 OUT = os.path.join("web", "public")
-LANGS = ("ar", "fr", "es")  # besides English
 
 
 def file_name(indicator_id):
@@ -30,11 +27,10 @@ def rounded(coords):
 
 
 def shapes(raw):
-    """Natural Earth GeoJSON -> features with only {iso3, name, name_ar, name_fr, name_es}."""
+    """Natural Earth GeoJSON -> features with only {iso3, name}."""
     return {"type": "FeatureCollection", "features": [
         {"type": "Feature",
-         "properties": {"iso3": ne_code(f["properties"]), "name": f["properties"]["NAME"],
-                        **{f"name_{lang}": f["properties"][f"NAME_{lang.upper()}"] for lang in LANGS}},
+         "properties": {"iso3": ne_code(f["properties"]), "name": f["properties"]["NAME"]},
          "geometry": {"type": f["geometry"]["type"], "coordinates": rounded(f["geometry"]["coordinates"])}}
         for f in raw["features"]
     ]}
@@ -118,33 +114,10 @@ def export(con, out=OUT):
     return indicators
 
 
-def translations(indicators, lang, fetch=worldbank.translations):
-    """{id: {name, unit?, description?}} in one language, for the indicators that have one.
-    A statistic missing here is shown in English."""
-    english = {i["id"]: i for i in indicators}
-    try:
-        out = fetch(lang, set(english))
-    except Exception as e:  # the World Bank API is down: those names stay English until the next deploy
-        print(f"::warning::World Bank {lang} names unavailable, shown in English: {e}")
-        out = {}
-    for i, entry in out.items():
-        if entry.get("description") == english[i]["description"]:
-            entry.pop("description")  # some 'translated' notes are the English text: mark it as English instead
-    for i, by_lang in NAMES.items():
-        if i in english:
-            name, unit = by_lang[lang]
-            out[i] = {"name": name, **({"unit": unit} if unit else {})}
-    return out
-
-
 def main():
     con = duckdb.connect("stats.duckdb", read_only=True)
     indicators = export(con)
     print(f"wrote {len(indicators)} indicators to {OUT}/data")
-    for lang in LANGS:
-        tr = translations(indicators, lang)
-        write_json(os.path.join(OUT, "data", "i18n", f"{lang}.json"), {"indicators": tr})
-        print(f"wrote {len(tr)} {lang} names")
 
     path = os.path.join(OUT, "countries.geojson")
     if not os.path.exists(path):

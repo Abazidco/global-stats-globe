@@ -5,10 +5,9 @@ import duckdb
 import pytest
 
 from pipeline.connectors import faostat, owid, unsdg
-from pipeline.connectors import worldbank
 from pipeline.connectors.worldbank import make_meta, topic_for, unit_from_name
 from pipeline.countries import m49_to_iso3, ne_code
-from pipeline.export import duplicates, export, shapes, translations
+from pipeline.export import duplicates, export, shapes
 from pipeline.load import connect, save_indicator
 
 COUNTRIES = {"DEU": "Germany", "FRA": "France"}
@@ -104,11 +103,10 @@ def test_export_writes_catalog_and_indicator_files(tmp_path):
 
 
 def test_shapes_keeps_only_code_and_name():
-    raw = {"features": [{"properties": {"ISO_A3": "-99", "ISO_A3_EH": "FRA", "ADM0_A3": "FRA", "NAME": "France",
-                                        "NAME_AR": "فرنسا", "NAME_FR": "France", "NAME_ES": "Francia"},
+    raw = {"features": [{"properties": {"ISO_A3": "-99", "ISO_A3_EH": "FRA", "ADM0_A3": "FRA", "NAME": "France"},
                          "geometry": {"type": "Polygon", "coordinates": [[[2.123456, 48.98765], [3, 49]]]}}]}
     f = shapes(raw)["features"][0]
-    assert f["properties"] == {"iso3": "FRA", "name": "France", "name_ar": "فرنسا", "name_fr": "France", "name_es": "Francia"}
+    assert f["properties"] == {"iso3": "FRA", "name": "France"}
     assert f["geometry"]["coordinates"] == [[[2.123, 48.988], [3, 49]]]
 
 
@@ -155,23 +153,3 @@ def test_duplicates_keep_one_source_and_skip_nan(tmp_path):
     assert written["replaced"] == {"sdg:TB": "wb:TB"}
     assert "also" not in catalog["wb:TB.LINKED"]
     assert catalog["sdg:OTHER"]["years"] == [2020, 2020]  # the NaN year is left out
-
-
-def test_translations_mark_english_notes_and_add_hand_names():
-    indicators = [{"id": "wb:X", "description": "Same in English."}, {"id": "owid:homicide-rate-unodc", "description": ""}]
-    fake = lambda lang, ids: {"wb:X": {"name": "Le X", "unit": "%", "description": "Same in English."}}
-    tr = translations(indicators, "fr", fetch=fake)
-    assert tr["wb:X"] == {"name": "Le X", "unit": "%"}  # an untranslated note is left out, so it shows as English
-    assert tr["owid:homicide-rate-unodc"] == {"name": "Taux d'homicides", "unit": "homicides pour 100 000 habitants"}
-
-    def down(lang, ids):
-        raise OSError("API down")
-    assert set(translations(indicators, "fr", fetch=down)) == {"owid:homicide-rate-unodc"}  # still deploys
-
-
-def test_worldbank_translations_keep_only_real_ones(monkeypatch):
-    feed = [None, [{"id": "A", "name": "نصيب الفرد (%)", "sourceNote": "English note left in the Arabic feed."},
-                   {"id": "B", "name": "", "sourceNote": "وصف"},  # empty name: shown in English
-                   {"id": "C", "name": "Not ours", "sourceNote": ""}]]
-    monkeypatch.setattr(worldbank.net, "get_json", lambda url: feed)
-    assert worldbank.translations("ar", {"wb:A", "wb:B"}) == {"wb:A": {"name": "نصيب الفرد (%)", "unit": "%"}}

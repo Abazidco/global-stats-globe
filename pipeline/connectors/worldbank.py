@@ -40,8 +40,6 @@ OVERRIDES = {
     "VC.IHR.PSRC.P5": ("Safety", "worse"),
 }
 UNITS = {"SP.POP.TOTL": "people"}  # names with no unit in brackets
-UNITS_I18N = {"SP.POP.TOTL": {"ar": "نسمة", "fr": "personnes", "es": "personas"}}
-TRANSLATIONS_URL = "https://api.worldbank.org/v2/{lang}/indicator?source=2&per_page=20000&format=json"  # source 2 = WDI
 TOPICS = {  # first part of the WDI topic -> our topic
     "Economic Policy & Debt": "Economy", "Private Sector & Trade": "Economy", "Public Sector": "Economy",
     "Financial Sector": "Economy", "Trade": "Economy", "Poverty": "Economy", "Health": "Health",
@@ -61,32 +59,9 @@ def topic_for(wdi_topic):
 
 def unit_from_name(name):
     """'GDP (current US$)' -> 'current US$'."""
-    # shortcut: skips "(modeled ILO estimate)"-style notes by keyword, in the languages we show; review if odd units show up
-    parts = [p for p in re.findall(r"\(([^()]*)\)", name)
-             if not re.search(r"estimat|estimaci|تقدير", p, re.IGNORECASE)]
+    # shortcut: skips "(modeled ILO estimate)"-style notes by keyword; review if odd units show up
+    parts = [p for p in re.findall(r"\(([^()]*)\)", name) if "estimate" not in p.lower()]
     return parts[-1] if parts else ""
-
-
-SCRIPTS = {"ar": re.compile("[؀-ۿ]")}  # text with no Arabic letters is English left in the Arabic feed
-
-
-def translations(lang, ids):
-    """The World Bank's own names and descriptions in another language -> {our id: {name, unit?, description?}}.
-    Only real translations are kept: the feed has empty names and some English text, which show as English instead."""
-    rows = net.get_json(TRANSLATIONS_URL.format(lang=lang))[1]
-    script = SCRIPTS.get(lang)
-    real = lambda text: bool(text) and (not script or bool(script.search(text)))
-    out = {}
-    for r in rows:
-        name = (r.get("name") or "").strip()
-        if f"wb:{r['id']}" not in ids or not real(name):
-            continue
-        entry = {"name": name, "unit": UNITS_I18N.get(r["id"], {}).get(lang) or unit_from_name(name)}
-        note = (r.get("sourceNote") or "").strip()
-        if real(note):
-            entry["description"] = note
-        out[f"wb:{r['id']}"] = {k: v for k, v in entry.items() if v}
-    return out
 
 
 def make_meta(code, series):

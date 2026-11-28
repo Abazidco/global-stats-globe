@@ -1,5 +1,3 @@
-import { locale, t } from './i18n.js';
-
 const FEED = 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary';
 export const WINDOWS = { hour: 'Past hour', day: 'Past day', week: 'Past week' };
 export const MAGNITUDES = { all: 'All', '1.0': '1+', '2.5': '2.5+', '4.5': '4.5+', significant: 'Significant' };
@@ -18,7 +16,7 @@ export function toPoints(geojson) {
     .map((f) => {
       const [lng, lat, depth] = f.geometry.coordinates;
       const p = f.properties;
-      return { lat, lng, depth, mag: p.mag, place: p.place || t('unknownPlace'), time: p.time, url: p.url };
+      return { lat, lng, depth, mag: p.mag, place: p.place || 'Unknown place', time: p.time, url: p.url };
     })
     .sort((a, b) => a.mag - b.mag);
 }
@@ -29,8 +27,8 @@ export function quakeColor(mag) {
   return '#e8f1ff';
 }
 
+const ago = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
 export function timeAgo(time, now = Date.now()) {
-  const ago = new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' });
   const min = Math.round((time - now) / 60000);
   if (Math.abs(min) < 60) return ago.format(min, 'minute');
   if (Math.abs(min) < 60 * 48) return ago.format(Math.round(min / 60), 'hour');
@@ -47,9 +45,8 @@ export function initQuakes(globe, settings, onChange) {
   const fill = (select, options, value) => {
     select.replaceChildren(...Object.entries(options).map(([k, label]) => new Option(label, k, false, k === value)));
   };
-  const labels = (options, prefix) => Object.fromEntries(Object.keys(options).map((k) => [k, t(`${prefix}.${k}`)]));
-  fill($('eq-win'), labels(WINDOWS, 'win'), settings.win);
-  fill($('eq-mag'), labels(MAGNITUDES, 'mag'), settings.mag);
+  fill($('eq-win'), WINDOWS, settings.win);
+  fill($('eq-mag'), MAGNITUDES, settings.mag);
   $('eq-on').checked = settings.on;
 
   globe
@@ -60,25 +57,25 @@ export function initQuakes(globe, settings, onChange) {
     .pointColor((d) => quakeColor(d.mag))
     .pointResolution(8)
     .pointsMerge(false)
-    .pointLabel((d) => `<div class="tip"><b>M ${d.mag.toFixed(1)}</b><span lang="en">${esc(d.place)}</span><br>` // USGS writes places in English
-      + `<span class="m">${esc(t('eqTip', { ago: timeAgo(d.time), km: Math.round(d.depth) }))}</span></div>`)
+    .pointLabel((d) => `<div class="tip"><b>M ${d.mag.toFixed(1)}</b>${esc(d.place)}<br>`
+      + `<span class="m">${timeAgo(d.time)} · ${Math.round(d.depth)} km deep</span></div>`)
     .onPointClick((d) => d.url && window.open(d.url, '_blank', 'noopener'));
 
   let timer = null;
   let request = 0;
   async function load() {
     const mine = ++request;
-    $('eq-status').textContent = t('loading');
+    $('eq-status').textContent = 'Loading…';
     try {
       const res = await fetch(feedUrl(settings.mag, settings.win));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const points = toPoints(await res.json());
       if (mine !== request || !settings.on) return;
       globe.pointsData(points);
-      $('eq-status').textContent = t('eqCount', { n: points.length.toLocaleString(locale()),
-        time: new Date().toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) });
+      $('eq-status').textContent = `${points.length.toLocaleString('en')} earthquakes · updated ${new Date()
+        .toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}`;
     } catch (e) {
-      if (mine === request) $('eq-status').textContent = t('eqError', { msg: e.message });
+      if (mine === request) $('eq-status').textContent = `Could not load earthquakes from USGS (${e.message}).`;
     }
   }
 

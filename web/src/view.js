@@ -1,5 +1,3 @@
-import { locale, t } from './i18n.js';
-
 /**
  * Camera altitude (in globe radii above the surface) that fits the whole globe on screen with a margin.
  * A tall phone screen is narrower than the vertical field of view, so the width decides there.
@@ -30,11 +28,11 @@ export function describeMap({ name, unit, year, data, names, fmt }) {
     .filter(([iso3, d]) => d[year] != null && names[iso3])
     .map(([iso3, d]) => [names[iso3], d[year]])
     .sort((a, b) => b[1] - a[1]);
-  const head = t('mapHead', { name: unit && !name.includes(unit) ? `${name} (${unit})` : name, year }); // names often carry it
-  if (!rows.length) return `${head} ${t('mapNone')}`;
-  const lists = new Intl.ListFormat(locale(), { type: 'unit' }); // "a, b, c" with the language's own commas
-  const list = (part) => lists.format(part.map(([n, v]) => `${n} ${fmt.format(v)}`));
+  const head = `Map of ${unit && !name.includes(unit) ? `${name} (${unit})` : name} in ${year}.`; // names often carry it
+  if (!rows.length) return `${head} No country has data for this year.`;
+  const list = (part) => part.map(([n, v]) => `${n} ${fmt.format(v)}`).join(', ');
   const n = Math.min(3, Math.floor(rows.length / 2));
-  if (!n) return `${head} ${t('mapOnly', { list: list(rows) })}`;
-  return `${head} ${t('mapBody', { n: rows.length, hi: list(rows.slice(0, n)), lo: list(rows.slice(-n).reverse()) })}`;
+  if (!n) return `${head} Only ${list(rows)} has data.`;
+  return `${head} ${rows.length} countries have data. Highest: ${list(rows.slice(0, n))}. `
+    + `Lowest: ${list(rows.slice(-n).reverse())}. Use Find a country for any one country.`;
 }

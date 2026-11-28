@@ -2,8 +2,6 @@
 
 An interactive 3D globe of about 1,850 world statistics (population, economy, health, coffee, safety and more) from public sources, plus live earthquakes.
 
-In English, Arabic, French and Spanish: the page follows your browser's language, or pick one at the bottom of the sidebar. Country names and the interface are translated in full. Statistic names and descriptions come in the World Bank's own translations where it has them (most World Bank statistics), plus the 22 hand-picked Our World in Data and FAOSTAT names; the rest, mostly UN SDG series, have no official translation and show in English with an "EN" tag.
-
 Pick a statistic in the search box. Countries color by value, hover for numbers, click a country for its trend over time, and drag the year slider. The link in the address bar reopens the same view.
 
 ## Data sources
