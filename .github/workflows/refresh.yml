@@ -22,7 +22,7 @@ env:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 240 # a full refresh takes about 1.5 hours, mostly the UN SDG API
+    timeout-minutes: 350 # GitHub's limit is 360; the load step below has its own cap
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -51,7 +51,11 @@ jobs:
         run: gh release download "$DATA_TAG" --pattern stats.duckdb || echo "No saved database yet; starting fresh."
 
       - name: Load all sources
+        id: load
         if: github.event_name != 'push' || hashFiles('stats.duckdb') == ''
+        # each indicator is saved as it finishes, so a load cut off here keeps everything done so far
+        timeout-minutes: 300
+        continue-on-error: true
         # a failed source keeps its old rows, so carry on and report at the end
         run: python -m pipeline.load || echo "LOAD_FAILED=1" >> "$GITHUB_ENV"
 
@@ -60,6 +64,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # fold the write-ahead log into the file, in case the load was cut off before closing it
+          python -c "import duckdb; duckdb.connect('stats.duckdb').close()"
           gh release view "$DATA_TAG" >/dev/null 2>&1 || \
             gh release create "$DATA_TAG" --title "Data (latest)" --notes "stats.duckdb from the last refresh. Replaced on every run." --latest=false
           gh release upload "$DATA_TAG" stats.duckdb --clobber
@@ -76,7 +82,7 @@ jobs:
         uses: actions/deploy-pages@v4
 
       - name: Report failed sources
-        if: env.LOAD_FAILED == '1'
+        if: env.LOAD_FAILED == '1' || steps.load.outcome == 'failure'
         run: |
-          echo "::error::Some sources failed. The site was deployed with their previous data; see the 'Load all sources' log."
+          echo "::error::Some sources failed or the load ran out of time. The site was deployed with their previous data; see the 'Load all sources' log."
           exit 1
