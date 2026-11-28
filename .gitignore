@@ -1,0 +1,10 @@
+.venv/
+stats.duckdb
+stats.duckdb.wal
+web/public/data/
+__pycache__/
+.pytest_cache/
+cache/
+web/node_modules/
+web/dist/
+*.part

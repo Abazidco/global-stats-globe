@@ -1,0 +1,82 @@
+name: Refresh data and deploy
+
+on:
+  schedule:
+    - cron: "0 3 * * 1" # Mondays 03:00 UTC
+  workflow_dispatch:
+  push:
+    branches: [main] # code changes redeploy with the last good data, without a full refresh
+
+permissions:
+  contents: write # read and replace the stats.duckdb release file
+  pages: write
+  id-token: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+env:
+  DATA_TAG: data-latest # GitHub Release that keeps the last good database between runs
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240 # a full refresh takes about 1.5 hours, mostly the UN SDG API
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+        working-directory: web
+
+      - name: Unit tests
+        run: |
+          python -m pytest pipeline -q
+          npm test --prefix web
+
+      - name: Get the last good database
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$DATA_TAG" --pattern stats.duckdb || echo "No saved database yet; starting fresh."
+
+      - name: Load all sources
+        if: github.event_name != 'push' || hashFiles('stats.duckdb') == ''
+        # a failed source keeps its old rows, so carry on and report at the end
+        run: python -m pipeline.load || echo "LOAD_FAILED=1" >> "$GITHUB_ENV"
+
+      - name: Save the database
+        if: github.event_name != 'push' || hashFiles('stats.duckdb') == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$DATA_TAG" >/dev/null 2>&1 || \
+            gh release create "$DATA_TAG" --title "Data (latest)" --notes "stats.duckdb from the last refresh. Replaced on every run." --latest=false
+          gh release upload "$DATA_TAG" stats.duckdb --clobber
+
+      - name: Export and build
+        run: |
+          python -m pipeline.export
+          npm run build --prefix web
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+      - name: Report failed sources
+        if: env.LOAD_FAILED == '1'
+        run: |
+          echo "::error::Some sources failed. The site was deployed with their previous data; see the 'Load all sources' log."
+          exit 1

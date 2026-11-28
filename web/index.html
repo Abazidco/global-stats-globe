@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Global Statistics Globe</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="globe" aria-label="Interactive globe colored by the chosen statistic"></div>
+
+    <nav class="card sidebar" aria-label="Choose a statistic">
+      <label class="visually-hidden" for="q">Search statistics</label>
+      <input id="q" type="search" placeholder="Search 1,900+ statistics…" autocomplete="off" />
+      <div class="chips" id="topics" role="group" aria-label="Filter by topic"></div>
+      <p class="count" id="count" aria-live="polite"></p>
+      <div class="results" id="results"></div>
+      <fieldset class="quakes">
+        <legend class="visually-hidden">Earthquakes</legend>
+        <label class="eq-toggle"><input type="checkbox" id="eq-on" /> Live earthquakes (USGS)</label>
+        <div class="eq-options" id="eq-options" hidden>
+          <label class="visually-hidden" for="eq-win">Time window</label>
+          <select id="eq-win"></select>
+          <label class="visually-hidden" for="eq-mag">Minimum magnitude</label>
+          <select id="eq-mag"></select>
+        </div>
+        <p class="count" id="eq-status" aria-live="polite"></p>
+      </fieldset>
+    </nav>
+
+    <header class="card title">
+      <p class="eyebrow" id="topic"></p>
+      <h1 id="name">Loading…</h1>
+      <div class="year-row" id="year-row">
+        <label class="visually-hidden" for="year">Year</label>
+        <input id="year" type="range" step="1" />
+      </div>
+      <p class="year" id="year-label"></p>
+      <details>
+        <summary>About this data</summary>
+        <p id="about"></p>
+        <a id="about-link" target="_blank" rel="noopener">Open at the source</a>
+      </details>
+    </header>
+
+    <aside class="card panel" id="panel" hidden aria-live="polite">
+      <button class="close" id="p-close" type="button" aria-label="Close country details">×</button>
+      <h2 id="p-name"></h2>
+      <p class="p-value" id="p-value"></p>
+      <p class="m" id="p-rank"></p>
+      <div id="p-spark"></div>
+      <p class="m small" id="p-span"></p>
+    </aside>
+
+    <aside class="card legend" id="legend" hidden>
+      <div class="bar" id="bar"></div>
+      <div class="ends"><span id="lo"></span><span id="hi"></span></div>
+      <p class="unit" id="unit"></p>
+      <p class="nodata"><span class="swatch"></span>No data</p>
+      <p class="source">Source: <a id="source" target="_blank" rel="noopener"></a> · <span id="license"></span></p>
+    </aside>
+
+    <p class="card error" id="error" role="alert" hidden></p>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

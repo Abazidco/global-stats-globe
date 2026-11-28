@@ -1,0 +1,147 @@
+import Globe from 'globe.gl';
+import { hidePanel, showPanel } from './panel.js';
+import { MAGNITUDES, WINDOWS, initQuakes } from './quakes.js';
+import { latestGoodYear, makeScale } from './scale.js';
+import { initSearch } from './search.js';
+
+const DEFAULT = 'wb:SP.POP.TOTL';
+const NO_DATA = 'rgba(120, 130, 150, 0.35)';
+const fmt = new Intl.NumberFormat('en', { notation: 'compact', maximumSignificantDigits: 3 });
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+const state = { meta: null, data: {}, year: null, s: null, country: null };
+const files = new Map(); // indicator id -> loaded data, so going back to one is instant
+let request = 0; // ignores a slow response when a newer pick has been made
+
+async function getJSON(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Could not load ${url} (HTTP ${res.status})`);
+  return res.json();
+}
+
+function showError(message) {
+  $('error').textContent = message;
+  $('error').hidden = !message;
+}
+
+const valueOf = (f) => state.data[f.properties.iso3]?.[state.year];
+
+function tooltip(f) {
+  const v = valueOf(f);
+  const value = v == null
+    ? '<span class="m">No data</span>'
+    : `<span class="v">${esc(fmt.format(v))}</span> <span class="m">${esc(state.meta.unit)}</span>`;
+  return `<div class="tip"><b>${esc(f.properties.name)}</b>${value}<br><span class="m">${state.year}</span></div>`;
+}
+
+function showLegend() {
+  const { meta, s } = state;
+  const stops = Array.from({ length: 11 }, (_, i) => s.color(i / 10)).join(', ');
+  $('bar').style.background = `linear-gradient(to right, ${stops})`;
+  $('lo').textContent = (s.clippedLo ? '≤ ' : '') + fmt.format(s.lo);
+  $('hi').textContent = (s.clippedHi ? '≥ ' : '') + fmt.format(s.hi);
+  $('unit').textContent = [meta.unit, s.log ? 'log scale' : ''].filter(Boolean).join(' · ');
+  $('source').textContent = meta.source;
+  $('source').href = meta.source_url;
+  $('license').textContent = meta.license;
+  $('legend').hidden = false;
+}
+
+function render(globe, shapes) {
+  const { meta, year } = state;
+  const shown = new Set(shapes.features.filter((f) => valueOf(f) != null).map((f) => f.properties.iso3)); // Australia has 3 shapes
+  $('year-label').textContent = `${year} · ${shown.size} countries`;
+  $('year').value = year;
+  globe.polygonCapColor((f) => (valueOf(f) == null ? NO_DATA : state.s.scale(valueOf(f))));
+  if (state.country) showPanel({ ...state.country, meta, data: state.data, year, fmt, color: state.s.scale });
+  const url = new URL(location);
+  url.searchParams.set('i', meta.id);
+  url.searchParams.set('y', year);
+  history.replaceState(null, '', url);
+}
+
+async function selectIndicator(globe, shapes, catalog, search, id, year) {
+  const meta = catalog.indicators.find((m) => m.id === id);
+  if (!meta) throw new Error(`Unknown indicator: ${id}`);
+  const mine = ++request;
+  $('name').textContent = meta.name;
+  $('topic').textContent = meta.topic;
+  if (!files.has(id)) files.set(id, (await getJSON(`data/ind/${meta.file}.json`)).data);
+  if (mine !== request) return;
+
+  const data = files.get(id);
+  const all = Object.values(data).flatMap((d) => Object.values(d));
+  const years = Object.values(data).flatMap((d) => Object.keys(d).map(Number));
+  Object.assign(state, { meta, data, s: makeScale(all, meta.higher_is) });
+  state.year = years.includes(Number(year)) ? Number(year) : latestGoodYear(data);
+
+  $('year').min = meta.years[0];
+  $('year').max = meta.years[1];
+  $('year-row').hidden = meta.years[0] === meta.years[1];
+  $('about').textContent = meta.description || 'No description from the source.';
+  $('about-link').href = meta.source_url;
+  showLegend();
+  search.setCurrent(id);
+  render(globe, shapes);
+}
+
+async function main() {
+  const [catalog, shapes] = await Promise.all([getJSON('data/catalog.json'), getJSON('countries.geojson')]);
+  let hovered = null;
+
+  const globe = new Globe($('globe'))
+    .backgroundColor('#04060c')
+    .showAtmosphere(true)
+    .atmosphereColor('#4a7bd0')
+    .atmosphereAltitude(0.18)
+    .polygonsData(shapes.features)
+    .polygonCapColor(() => NO_DATA)
+    .polygonSideColor(() => 'rgba(0, 0, 0, 0.3)')
+    .polygonStrokeColor(() => 'rgba(4, 6, 12, 0.9)')
+    .polygonAltitude((f) => (f === hovered ? 0.03 : 0.008))
+    .polygonLabel((f) => (state.meta ? tooltip(f) : ''))
+    .onPolygonHover((f) => {
+      hovered = f;
+      globe.polygonAltitude(globe.polygonAltitude()); // re-run the accessor so the hovered country lifts
+    })
+    .onPolygonClick((f) => {
+      state.country = { iso3: f.properties.iso3, name: f.properties.name };
+      showPanel({ ...state.country, meta: state.meta, data: state.data, year: state.year, fmt, color: state.s.scale });
+    })
+    .polygonsTransitionDuration(200);
+
+  globe.globeMaterial().color.set('#0b1626');
+  const controls = globe.controls();
+  controls.autoRotate = true;
+  controls.autoRotateSpeed = 0.35;
+  controls.addEventListener('start', () => { controls.autoRotate = false; });
+  const resize = () => globe.width(innerWidth).height(innerHeight);
+  addEventListener('resize', resize);
+  resize();
+  const pick = (id, year) => selectIndicator(globe, shapes, catalog, search, id, year)
+    .then(() => showError(''))
+    .catch((e) => showError(e.message));
+  const search = initSearch({ indicators: catalog.indicators, onPick: (id) => pick(id) });
+
+  $('year').addEventListener('input', (e) => { state.year = Number(e.target.value); render(globe, shapes); });
+  const close = () => { state.country = null; hidePanel(); };
+  $('p-close').addEventListener('click', close);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+
+  const params = new URLSearchParams(location.search);
+  const quakes = { on: params.get('eq') === '1', win: params.get('eqw') || 'day', mag: params.get('eqm') || '2.5' };
+  if (!Object.hasOwn(WINDOWS, quakes.win)) quakes.win = 'day'; // ignore bad values from a hand-edited link
+  if (!Object.hasOwn(MAGNITUDES, quakes.mag)) quakes.mag = '2.5';
+  initQuakes(globe, quakes, (s) => {
+    const url = new URL(location);
+    for (const [k, v] of [['eq', '1'], ['eqw', s.win], ['eqm', s.mag]]) {
+      if (s.on) url.searchParams.set(k, v);
+      else url.searchParams.delete(k);
+    }
+    history.replaceState(null, '', url);
+  });
+  await pick(params.get('i') || DEFAULT, params.get('y'));
+}
+
+main().catch((e) => showError(e.message));

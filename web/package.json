@@ -1,0 +1,20 @@
+{
+  "name": "global-stats-globe",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --base=./",
+    "preview": "vite preview",
+    "test": "node --test src/*.test.js"
+  },
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "d3-scale": "^4.0.3",
+    "d3-scale-chromatic": "^3.1.1",
+    "fuse.js": "^7.5.0",
+    "globe.gl": "^2.46.2"
+  },
+  "devDependencies": {
+    "vite": "^8.4.0"
+  }
+}
