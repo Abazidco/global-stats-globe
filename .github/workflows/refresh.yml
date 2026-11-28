@@ -18,6 +18,7 @@ concurrency:
 
 env:
   DATA_TAG: data-latest # GitHub Release that keeps the last good database between runs
+  PYTHONUNBUFFERED: "1" # show load progress in the log as it happens
 
 jobs:
   refresh:

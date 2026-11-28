@@ -10,7 +10,8 @@ import duckdb
 from pipeline.connectors import faostat, owid, unsdg, worldbank
 from pipeline.countries import fetch_countries
 
-CONNECTORS = {"worldbank": worldbank, "owid": owid, "unsdg": unsdg, "faostat": faostat}
+# the slow, flaky UN SDG API goes last so a time cap never cuts off the quick sources
+CONNECTORS = {"worldbank": worldbank, "owid": owid, "faostat": faostat, "unsdg": unsdg}
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS countries (iso3 TEXT PRIMARY KEY, name TEXT);
