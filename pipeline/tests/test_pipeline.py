@@ -5,7 +5,7 @@ import duckdb
 import pytest
 
 from pipeline.connectors import faostat, owid, unsdg
-from pipeline.connectors.worldbank import topic_for, unit_from_name
+from pipeline.connectors.worldbank import make_meta, topic_for, unit_from_name
 from pipeline.countries import m49_to_iso3, ne_code
 from pipeline.export import export, shapes
 from pipeline.load import connect, save_indicator
@@ -97,6 +97,9 @@ def test_export_writes_catalog_and_indicator_files(tmp_path):
     assert catalog["countries"] == {"DEU": "Germany"}
     ind = json.loads((tmp_path / "data" / "ind" / "wb_X.json").read_text(encoding="utf-8"))
     assert ind["data"] == {"DEU": {"2022": 1.0, "2023": 2.12346}}
+    save_indicator(con, META, [("DEU", 2025, 83491249.0)])  # counts stay exact
+    export(con, str(tmp_path))
+    assert json.loads((tmp_path / "data" / "ind" / "wb_X.json").read_text(encoding="utf-8"))["data"] == {"DEU": {"2025": 83491249}}
 
 
 def test_shapes_keeps_only_code_and_name():
@@ -125,3 +128,10 @@ def test_loaded_database():
     assert q("SELECT count(*) FROM observations o LEFT JOIN countries c USING (iso3) "
              "WHERE c.iso3 IS NULL") == [(0,)]
     assert q("SELECT count(DISTINCT iso3) > 200 FROM observations WHERE indicator_id='wb:SP.POP.TOTL'") == [(True,)]
+
+
+def test_worldbank_unit_skips_filler():
+    series = {"Topic": "Health: Population: Structure", "Indicator Name": "Population, female", "Unit of measure": "Unit",
+              "Long definition": "", "Short definition": ""}
+    assert make_meta("SP.POP.TOTL.FE", series)["unit"] == ""
+    assert make_meta("SP.POP.TOTL", series | {"Indicator Name": "Population, total"})["unit"] == "people"

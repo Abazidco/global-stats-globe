@@ -30,6 +30,7 @@ export function initSearch({ indicators, onPick }) {
   chips.append(chip('All', ''), ...Object.keys(topics).sort().map((t) => chip(t, t)));
 
   function render() {
+    const hadFocus = list.contains(document.activeElement); // rebuilding the list would drop keyboard focus
     const q = input.value.trim();
     const matches = (q ? fuse.search(q).map((r) => r.item) : indicators).filter((m) => !topic || m.topic === topic);
     for (const b of chips.children) b.setAttribute('aria-pressed', String(b.dataset.topic === topic));
@@ -50,6 +51,7 @@ export function initSearch({ indicators, onPick }) {
       return b;
     }));
     if (!matches.length) list.textContent = 'No indicators match. Try another word or topic.';
+    if (hadFocus) list.querySelector('[aria-current]')?.focus();
   }
 
   input.addEventListener('input', render);

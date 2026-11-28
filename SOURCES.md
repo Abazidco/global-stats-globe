@@ -91,3 +91,32 @@ Checked live on 2026-11-28 by calling each endpoint once. "Verified" means the e
 - **FAOSTAT coffee:** 181 countries in 2024.
 - **Total:** 1,932 indicators, 8.4 million values. Exported catalog: 1.4 MB (153 KB gzipped). Indicator files: 130 MB in total, the largest 383 KB (79 KB gzipped).
 - **Units:** 21 indicators have no unit, because their name has none in brackets or the bracket says "estimate".
+
+## Step 7 findings (2026-11-28)
+
+**Spot-checks.** 11 values, compared with the live source APIs (FAOSTAT with its raw bulk file, because its API needs a login). All match.
+
+| Indicator | Country, year | Our value | Source |
+|---|---|---|---|
+| WB population | Germany 2025 | 83,491,249 | WB API |
+| WB GDP per person (current US$) | Japan 2025 | 35,951.04 | WB API |
+| WB life expectancy | Brazil 2024 | 76.023 | WB API |
+| WB homicides per 100k | Brazil 2023 | 19.275 | WB API |
+| WB unemployment (%) | Germany 2025 | 3.711 | WB API |
+| OWID life satisfaction | Finland 2025 | 7.764 | OWID CSV |
+| OWID corruption index | Denmark 2024 | 90 | OWID CSV |
+| OWID coffee beans (t) | Brazil 2024 | 3,387,724 | OWID CSV |
+| SDG maternal mortality | India 2023 | 80.48 | SDG API |
+| SDG internet users (%) | Korea 2024 | 97.9 (both sexes) | SDG API |
+| FAOSTAT coffee (kg/person) | Germany 2024 | 6.71 | FAOSTAT bulk file |
+
+**Fixed during the check:**
+- Exported counts were rounded to 6 digits (Germany showed 83,491,200). Whole numbers now stay exact, which also made the files 3 MB smaller.
+- 23 World Bank indicators, population among them, showed the unit "Unit". That filler is now dropped, and the override wins.
+- The earthquake dropdowns showed while turned off: `display: flex` beat the `hidden` attribute.
+- Picking a result with the keyboard sent focus back to the page body. Focus now stays on the picked result.
+- The legend now has a name for screen readers, and its color bar is hidden from them.
+
+**Load size (gzipped):** code 586 KB, country shapes 551 KB, catalog 148 KB, largest indicator 81 KB (median 13 KB). First view is about 1.4 MB, within the plan's limits. Timing on GitHub Pages is not measured yet.
+
+**Still open:** countries can only be picked with a mouse or touch, not the keyboard. The globe has no text alternative beyond its label.

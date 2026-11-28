@@ -72,7 +72,8 @@ def make_meta(code, series):
         "name": name,
         "topic": topic,
         "source": "World Bank",
-        "unit": series["Unit of measure"] or unit_from_name(name) or UNITS.get(code, ""),
+        # overrides win; "Unit" is World Bank filler that says nothing
+        "unit": UNITS.get(code) or (series["Unit of measure"] if series["Unit of measure"] != "Unit" else "") or unit_from_name(name),
         "description": series["Long definition"] or series["Short definition"],
         "license": "CC BY 4.0",
         "source_url": f"https://data.worldbank.org/indicator/{code}",

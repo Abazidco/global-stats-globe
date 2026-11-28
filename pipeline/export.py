@@ -45,7 +45,8 @@ def export(con, out=OUT):
         for iso3, year, value in con.execute(
                 "SELECT iso3, year, value FROM observations WHERE indicator_id = ? ORDER BY iso3, year",
                 [meta["id"]]).fetchall():
-            data.setdefault(iso3, {})[str(year)] = float(f"{value:.6g}")  # 6 significant digits; shrinks files a lot
+            # whole numbers (counts) stay exact; others keep 6 significant digits, which shrinks files a lot
+            data.setdefault(iso3, {})[str(year)] = int(value) if value.is_integer() else float(f"{value:.6g}")
         if not data:
             continue  # nothing to show on the globe
         years = [int(y) for d in data.values() for y in d]
