@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { countryCenter, fitAltitude } from './view.js';
+import { countryCenter, describeMap, fitAltitude } from './view.js';
 
 test('fitAltitude keeps the default on wide screens and backs off on tall ones', () => {
   assert.equal(fitAltitude(16 / 9, 50), 2.5);
@@ -16,4 +16,18 @@ test('countryCenter uses the biggest polygon', () => {
   assert.deepEqual(countryCenter({ type: 'Polygon', coordinates: square(0, 0, 2) }), { lat: 1, lng: 1 });
   // a small island far away must not pull the center off the mainland
   assert.deepEqual(countryCenter({ type: 'MultiPolygon', coordinates: [square(100, 50, 1), square(10, 20, 10)] }), { lat: 25, lng: 15 });
+});
+
+test('describeMap names the top and bottom countries', () => {
+  const fmt = new Intl.NumberFormat('en');
+  const names = { A: 'Aland', B: 'Bland', C: 'Cland', D: 'Dland', E: 'Eland', F: 'Fland', G: 'Gland' };
+  const data = Object.fromEntries(Object.keys(names).map((k, i) => [k, { 2024: i + 1 }]));
+  data.X = { 2024: 99 }; // a code with no name (an aggregate) is left out
+  assert.equal(describeMap({ name: 'Coffee', unit: 'kg', year: 2024, data, names, fmt }),
+    'Map of Coffee (kg) in 2024. 7 countries have data. Highest: Gland 7, Fland 6, Eland 5. '
+    + 'Lowest: Aland 1, Bland 2, Cland 3. Use Find a country for any one country.');
+  assert.equal(describeMap({ name: 'X', unit: '', year: 2024, data: { A: { 2024: 1 } }, names, fmt }),
+    'Map of X in 2024. Only Aland 1 has data.');
+  assert.equal(describeMap({ name: 'X', unit: '', year: 1990, data, names, fmt }),
+    'Map of X in 1990. No country has data for this year.');
 });

@@ -1,5 +1,5 @@
 import Globe from 'globe.gl';
-import { countryCenter, fitAltitude } from './view.js';
+import { countryCenter, describeMap, fitAltitude } from './view.js';
 import { hidePanel, showPanel } from './panel.js';
 import { MAGNITUDES, WINDOWS, initQuakes } from './quakes.js';
 import { latestGoodYear, makeScale } from './scale.js';
@@ -11,7 +11,7 @@ const fmt = new Intl.NumberFormat('en', { notation: 'compact', maximumSignifican
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-const state = { meta: null, data: {}, year: null, s: null, country: null };
+const state = { meta: null, data: {}, year: null, s: null, country: null, names: {} };
 const files = new Map(); // indicator id -> loaded data, so going back to one is instant
 let request = 0; // ignores a slow response when a newer pick has been made
 
@@ -54,6 +54,7 @@ function render(globe, shapes) {
   const shown = new Set(shapes.features.filter((f) => valueOf(f) != null).map((f) => f.properties.iso3)); // Australia has 3 shapes
   $('year-label').textContent = `${year} · ${shown.size} countries`;
   $('year').value = year;
+  $('globe-desc').textContent = describeMap({ name: meta.name, unit: meta.unit, year, data: state.data, names: state.names, fmt });
   globe.polygonCapColor((f) => (valueOf(f) == null ? NO_DATA : state.s.scale(valueOf(f))));
   if (state.country) showPanel({ ...state.country, meta, data: state.data, year, fmt, color: state.s.scale });
   const url = new URL(location);
@@ -89,6 +90,7 @@ async function selectIndicator(globe, shapes, catalog, search, id, year) {
 
 async function main() {
   const [catalog, shapes] = await Promise.all([getJSON('data/catalog.json'), getJSON('countries.geojson')]);
+  state.names = catalog.countries;
   let hovered = null;
 
   const globe = new Globe($('globe'))

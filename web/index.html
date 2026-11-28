@@ -7,7 +7,8 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <div id="globe" aria-label="Interactive globe colored by the chosen statistic"></div>
+    <div id="globe" role="img" aria-label="Interactive globe colored by the chosen statistic"></div><!-- the summary below is read right after it in reading order -->
+    <p id="globe-desc" class="visually-hidden"></p>
 
     <nav class="card sidebar" aria-label="Choose a statistic or country" tabindex="-1"><!-- tabindex: taps inside keep focus here, which keeps the phone list open -->
       <label class="visually-hidden" for="q">Search statistics</label>

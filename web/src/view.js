@@ -21,3 +21,18 @@ export function countryCenter(geometry) {
   const [w, s, e, n] = best.box;
   return { lat: (s + n) / 2, lng: (w + e) / 2 };
 }
+
+/** One-paragraph text version of the map for screen readers: what it shows, coverage, top and bottom three. */
+export function describeMap({ name, unit, year, data, names, fmt }) {
+  const rows = Object.entries(data)
+    .filter(([iso3, d]) => d[year] != null && names[iso3])
+    .map(([iso3, d]) => [names[iso3], d[year]])
+    .sort((a, b) => b[1] - a[1]);
+  const head = `Map of ${name}${unit ? ` (${unit})` : ''} in ${year}.`;
+  if (!rows.length) return `${head} No country has data for this year.`;
+  const list = (part) => part.map(([n, v]) => `${n} ${fmt.format(v)}`).join(', ');
+  const n = Math.min(3, Math.floor(rows.length / 2));
+  if (!n) return `${head} Only ${list(rows)} has data.`;
+  return `${head} ${rows.length} countries have data. Highest: ${list(rows.slice(0, n))}. `
+    + `Lowest: ${list(rows.slice(-n).reverse())}. Use Find a country for any one country.`;
+}
