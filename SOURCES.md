@@ -119,4 +119,4 @@ Checked live on 2026-11-28 by calling each endpoint once. "Verified" means the e
 
 **Load size (gzipped):** code 586 KB, country shapes 551 KB, catalog 148 KB, largest indicator 81 KB (median 13 KB). First view is about 1.4 MB, within the plan's limits. Timing on GitHub Pages is not measured yet.
 
-**Still open:** countries can only be picked with a mouse or touch, not the keyboard. The globe has no text alternative beyond its label.
+**Still open:** the globe has no text alternative beyond its label. (Countries can now be picked by keyboard with the "Find a country" box.)

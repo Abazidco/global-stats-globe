@@ -1,5 +1,5 @@
 import Globe from 'globe.gl';
-import { fitAltitude } from './view.js';
+import { countryCenter, fitAltitude } from './view.js';
 import { hidePanel, showPanel } from './panel.js';
 import { MAGNITUDES, WINDOWS, initQuakes } from './quakes.js';
 import { latestGoodYear, makeScale } from './scale.js';
@@ -106,10 +106,7 @@ async function main() {
       hovered = f;
       globe.polygonAltitude(globe.polygonAltitude()); // re-run the accessor so the hovered country lifts
     })
-    .onPolygonClick((f) => {
-      state.country = { iso3: f.properties.iso3, name: f.properties.name };
-      showPanel({ ...state.country, meta: state.meta, data: state.data, year: state.year, fmt, color: state.s.scale });
-    })
+    .onPolygonClick((f) => openCountry(f.properties))
     .polygonsTransitionDuration(200);
 
   globe.globeMaterial().color.set('#0b1626');
@@ -132,6 +129,27 @@ async function main() {
     .then(() => showError(''))
     .catch((e) => showError(e.message));
   const search = initSearch({ indicators: catalog.indicators, onPick: (id) => pick(id) });
+
+  function openCountry({ iso3, name }) {
+    state.country = { iso3, name };
+    showPanel({ ...state.country, meta: state.meta, data: state.data, year: state.year, fmt, color: state.s.scale });
+  }
+
+  // keyboard and screen-reader way to pick a country, since the globe itself only takes a pointer
+  const byName = new Map(shapes.features.map((f) => [f.properties.name.toLowerCase(), f])); // names are unique
+  $('country-list').replaceChildren(...[...byName.values()].map((f) => new Option(f.properties.name))
+    .sort((a, b) => a.value.localeCompare(b.value)));
+  $('country').addEventListener('change', (e) => {
+    const text = e.target.value.trim().toLowerCase();
+    const starts = [...byName.keys()].filter((k) => k.startsWith(text));
+    const f = byName.get(text) || (text && starts.length === 1 ? byName.get(starts[0]) : null);
+    e.target.setAttribute('aria-invalid', String(Boolean(text) && !f));
+    if (!f) return;
+    e.target.value = f.properties.name;
+    controls.autoRotate = false;
+    globe.pointOfView({ ...countryCenter(f.geometry), altitude: globe.pointOfView().altitude }, 800);
+    openCountry(f.properties);
+  });
 
   $('year').addEventListener('input', (e) => { state.year = Number(e.target.value); render(globe, shapes); });
   const close = () => { state.country = null; hidePanel(); };

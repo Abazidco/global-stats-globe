@@ -9,9 +9,12 @@
   <body>
     <div id="globe" aria-label="Interactive globe colored by the chosen statistic"></div>
 
-    <nav class="card sidebar" aria-label="Choose a statistic" tabindex="-1"><!-- tabindex: taps inside keep focus here, which keeps the phone list open -->
+    <nav class="card sidebar" aria-label="Choose a statistic or country" tabindex="-1"><!-- tabindex: taps inside keep focus here, which keeps the phone list open -->
       <label class="visually-hidden" for="q">Search statistics</label>
       <input id="q" type="search" placeholder="Search 1,900+ statistics…" autocomplete="off" />
+      <label class="visually-hidden" for="country">Find a country</label>
+      <input id="country" type="search" list="country-list" placeholder="Find a country…" autocomplete="off" />
+      <datalist id="country-list"></datalist>
       <div class="chips" id="topics" role="group" aria-label="Filter by topic"></div>
       <p class="count" id="count" aria-live="polite"></p>
       <div class="results" id="results"></div>

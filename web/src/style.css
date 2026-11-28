@@ -32,10 +32,12 @@ a { color: var(--accent); }
 
 /* left: search */
 .sidebar { top: 20px; left: 20px; width: 340px; max-height: calc(100vh - 40px); display: flex; flex-direction: column; }
-#q {
+#q, #country {
   width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.05); color: var(--text); font: inherit; font-size: 14px;
 }
+#country { margin-top: 8px; }
+#country[aria-invalid="true"] { border-color: #ff4d6d; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .chip {
   font: inherit; font-size: 12px; color: var(--muted); background: transparent; cursor: pointer;
