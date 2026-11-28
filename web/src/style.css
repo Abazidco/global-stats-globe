@@ -103,6 +103,8 @@ details p { max-height: 160px; overflow-y: auto; line-height: 1.45; }
 
 @media (max-width: 900px) {
   .sidebar { width: calc(100vw - 40px); max-height: 38vh; }
+  /* the list only opens while searching, so the globe is not hidden behind it */
+  .sidebar:not(:focus-within) :is(.chips, .count:not(#eq-status), .results) { display: none; }
   .title { top: auto; bottom: 20px; left: 20px; right: 20px; width: auto; }
   .legend { bottom: 170px; left: 20px; right: 20px; width: auto; } /* stays visible: it carries the attribution */
   .panel { display: none; }

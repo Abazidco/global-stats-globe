@@ -9,7 +9,7 @@
   <body>
     <div id="globe" aria-label="Interactive globe colored by the chosen statistic"></div>
 
-    <nav class="card sidebar" aria-label="Choose a statistic">
+    <nav class="card sidebar" aria-label="Choose a statistic" tabindex="-1"><!-- tabindex: taps inside keep focus here, which keeps the phone list open -->
       <label class="visually-hidden" for="q">Search statistics</label>
       <input id="q" type="search" placeholder="Search 1,900+ statistics…" autocomplete="off" />
       <div class="chips" id="topics" role="group" aria-label="Filter by topic"></div>

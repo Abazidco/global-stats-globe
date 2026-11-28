@@ -1,4 +1,5 @@
 import Globe from 'globe.gl';
+import { fitAltitude } from './view.js';
 import { hidePanel, showPanel } from './panel.js';
 import { MAGNITUDES, WINDOWS, initQuakes } from './quakes.js';
 import { latestGoodYear, makeScale } from './scale.js';
@@ -116,7 +117,15 @@ async function main() {
   controls.autoRotate = true;
   controls.autoRotateSpeed = 0.35;
   controls.addEventListener('start', () => { controls.autoRotate = false; });
-  const resize = () => globe.width(innerWidth).height(innerHeight);
+  let fittedWidth = 0;
+  const resize = () => {
+    globe.width(innerWidth).height(innerHeight);
+    // refit only when the width changes (rotation), not when a phone's address bar hides and resizes the height
+    if (innerWidth !== fittedWidth) {
+      fittedWidth = innerWidth;
+      globe.pointOfView({ altitude: fitAltitude(innerWidth / innerHeight, globe.camera().fov) });
+    }
+  };
   addEventListener('resize', resize);
   resize();
   const pick = (id, year) => selectIndicator(globe, shapes, catalog, search, id, year)
