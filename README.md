@@ -33,3 +33,7 @@ cd web && npm install && npm run dev
 ```
 
 Tests: `python -m pytest pipeline` and `npm test --prefix web`. Big downloads are kept in `cache/`; delete it to force fresh ones.
+
+## License
+
+The code is under the [MIT License](LICENSE). The data is not: each source keeps its own license (see the table above).
