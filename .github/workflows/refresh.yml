@@ -7,11 +7,6 @@ on:
   push:
     branches: [main] # code changes redeploy with the last good data, without a full refresh
 
-permissions:
-  contents: write # read and replace the stats.duckdb release file
-  pages: write
-  id-token: write
-
 concurrency:
   group: refresh
   cancel-in-progress: false
@@ -21,12 +16,13 @@ env:
   PYTHONUNBUFFERED: "1" # show load progress in the log as it happens
 
 jobs:
-  refresh:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 350 # GitHub's limit is 360; the load step below has its own cap
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      contents: write # read and replace the stats.duckdb release file
+    outputs:
+      load_failed: ${{ steps.status.outputs.load_failed }}
     steps:
       - uses: actions/checkout@v7
 
@@ -61,7 +57,7 @@ jobs:
         run: python -m pipeline.load || echo "LOAD_FAILED=1" >> "$GITHUB_ENV"
 
       - name: Save the database
-        if: github.event_name != 'push' || hashFiles('stats.duckdb') == ''
+        if: steps.load.outcome != 'skipped' # whenever a load ran (checking for the file here would see the new one)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -79,11 +75,28 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: web/dist
+
+      - name: Note failed sources
+        id: status
+        run: echo "load_failed=${{ env.LOAD_FAILED == '1' || steps.load.outcome == 'failure' }}" >> "$GITHUB_OUTPUT"
+
+  # a job of its own, as in GitHub's Pages template: it starts once the site package is fully uploaded
+  # (deploying in the same job sometimes found no package yet), and a failed deploy re-runs without rebuilding
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v5
 
       - name: Report failed sources
-        if: env.LOAD_FAILED == '1' || steps.load.outcome == 'failure'
+        if: needs.build.outputs.load_failed == 'true'
         run: |
           echo "::error::Some sources failed or the load ran out of time. The site was deployed with their previous data; see the 'Load all sources' log."
           exit 1
