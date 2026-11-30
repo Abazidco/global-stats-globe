@@ -52,6 +52,8 @@ def topic_for(wdi_topic):
     """'Health: Population: Structure' -> 'Population'."""
     if "Population" in wdi_topic:
         return "Population"
+    if "Transportation" in wdi_topic:  # "Infrastructure: Transportation" would otherwise land in Technology
+        return "Transport"
     if "Conflict" in wdi_topic:
         return "Safety"
     return TOPICS.get(wdi_topic.split(":")[0].strip(), "Other")

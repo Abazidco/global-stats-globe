@@ -26,6 +26,8 @@ def test_topic_for():
     assert topic_for("Health: Population: Structure") == "Population"
     assert topic_for("Public Sector: Conflict & fragility") == "Safety"
     assert topic_for("Economic Policy & Debt: National accounts") == "Economy"
+    assert topic_for("Infrastructure: Transportation") == "Transport"
+    assert topic_for("Infrastructure: Communications") == "Technology"
     assert topic_for("Something new") == "Other"
 
 

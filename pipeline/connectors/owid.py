@@ -20,7 +20,6 @@ CHARTS = [
     ("death-rate-from-suicides-gho", "Health", "worse"),  # WHO; the IHME charts are not redistributable
     ("mismanaged-plastic-waste-per-capita", "Environment", "worse"),
     ("share-of-final-energy-consumption-from-renewable-sources", "Environment", "better"),
-    ("death-rate-road-traffic-injuries", "Safety", "worse"),
     ("homicide-rate-unodc", "Safety", "worse"),
     ("deaths-in-armed-conflicts-by-country", "Safety", "worse"),
     ("earthquake-deaths", "Safety", "worse"),
@@ -31,6 +30,10 @@ CHARTS = [
     ("children-aged-5-17-engaged-in-labor", "Society", "worse"),
     ("international-tourist-trips", "Economy", "neutral"),
     ("labor-productivity-per-hour-pennworldtable", "Economy", "better"),
+    ("death-rate-road-traffic-injuries", "Transport", "worse"),
+    ("electric-car-sales-share", "Transport", "neutral"),  # IEA, about 60 countries
+    ("share-car-stocks-electric", "Transport", "neutral"),  # IEA, about 45 countries
+    ("per-capita-co2-transport", "Transport", "worse"),  # Climate Watch; the World Bank has totals only
 ]
 
 
