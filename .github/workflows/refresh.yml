@@ -50,11 +50,13 @@ jobs:
       - name: Load all sources
         id: load
         if: github.event_name != 'push' || hashFiles('stats.duckdb') == ''
-        # each indicator is saved as it finishes, so a load cut off here keeps everything done so far
+        # each indicator is saved as it finishes, so a load cut off here keeps everything done so far.
+        # `timeout` really stops Python (a step timeout leaves it running and holding the database lock,
+        # so the save below failed); the step's own timeout is only a backstop.
         timeout-minutes: 300
         continue-on-error: true
-        # a failed source keeps its old rows, so carry on and report at the end
-        run: python -m pipeline.load || echo "LOAD_FAILED=1" >> "$GITHUB_ENV"
+        # a failed or cut-off source keeps its old rows, so carry on and report at the end
+        run: timeout 290m python -m pipeline.load || echo "LOAD_FAILED=1" >> "$GITHUB_ENV"
 
       - name: Save the database
         if: steps.load.outcome != 'skipped' # whenever a load ran (checking for the file here would see the new one)
