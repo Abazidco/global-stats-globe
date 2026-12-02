@@ -138,7 +138,9 @@ async function main() {
   const pick = (id, year) => selectIndicator(globe, shapes, catalog, search, id, year)
     .then(() => showError(''))
     .catch((e) => showError(e.message));
-  const search = initSearch({ indicators: catalog.indicators, onPick: (id) => pick(id) });
+  // on touch screens a pick closes the keyboard and the list, to show the map
+  const putAway = () => { if (matchMedia('(pointer: coarse)').matches) document.activeElement.blur(); };
+  const search = initSearch({ indicators: catalog.indicators, onPick: (id) => { putAway(); pick(id); } });
 
   function openCountry({ iso3, name }) {
     state.country = { iso3, name };
@@ -159,6 +161,7 @@ async function main() {
     controls.autoRotate = false;
     globe.pointOfView({ ...countryCenter(f.geometry), altitude: globe.pointOfView().altitude }, 800);
     openCountry(f.properties);
+    putAway();
   });
 
   $('year').addEventListener('input', (e) => { state.year = Number(e.target.value); render(globe, shapes); });
