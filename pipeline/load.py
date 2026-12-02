@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS observations (
   iso3 TEXT, indicator_id TEXT, year INTEGER, value DOUBLE,
   PRIMARY KEY (iso3, indicator_id, year)
 );
+CREATE TABLE IF NOT EXISTS fetched (id TEXT PRIMARY KEY, version TEXT);
 """
 
 
@@ -56,24 +57,31 @@ def save_indicator(con, meta, rows):
 
 
 def run_connector(con, module, countries):
-    """Runs one connector's jobs in parallel and saves results here. Returns failed job labels."""
+    """Runs one connector's jobs in parallel and saves results here. Returns failed job labels.
+    A job is (label, thunk) or (label, thunk, version); a version already fetched is not fetched again."""
+    done = dict(con.execute("SELECT id, version FROM fetched").fetchall())
     jobs = module.jobs(countries)
+    todo = [(label, fn, version) for label, fn, *version in jobs if not version or done.get(label) != version[0]]
     saved = skipped = 0
     failed = []
     with ThreadPoolExecutor(module.WORKERS) as pool:
-        futures = {pool.submit(fn): label for label, fn in jobs}
+        futures = {pool.submit(fn): (label, version) for label, fn, version in todo}
         for fut in as_completed(futures):
+            label, version = futures[fut]
             try:
                 result = fut.result()
                 if result is None:
                     skipped += 1  # shortcut: a series skipped now keeps any older copy; clean up if that bites
-                    continue
-                save_indicator(con, *result)
-                saved += 1
+                else:
+                    save_indicator(con, *result)
+                    saved += 1
+                if version:  # only after the data is in, so a failed or cut-off fetch is tried again
+                    con.execute("INSERT OR REPLACE INTO fetched VALUES (?, ?)", [label, version[0]])
             except Exception as e:  # one bad indicator must not stop the rest
-                failed.append(futures[fut])
-                print(f"FAIL {futures[fut]}: {e}", file=sys.stderr)
-    print(f"{module.__name__.split('.')[-1]}: {saved} saved, {skipped} skipped, {len(failed)} failed")
+                failed.append(label)
+                print(f"FAIL {label}: {e}", file=sys.stderr)
+    print(f"{module.__name__.split('.')[-1]}: {saved} saved, {skipped} skipped, "
+          f"{len(jobs) - len(todo)} unchanged, {len(failed)} failed")
     return failed
 
 

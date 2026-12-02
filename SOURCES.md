@@ -120,3 +120,10 @@ Checked live on 2026-11-28 by calling each endpoint once. "Verified" means the e
 **Load size (gzipped):** code 586 KB, country shapes 551 KB, catalog 148 KB, largest indicator 81 KB (median 13 KB). First view is about 1.4 MB, within the plan's limits. Timing on GitHub Pages is not measured yet.
 
 **Since fixed:** countries can be picked by keyboard ("Find a country" box), and screen readers get a text summary of the map (what it shows, how many countries, top and bottom three), updated with each statistic and year.
+
+## UN SDG failures from GitHub (2026-12-02)
+
+Full refreshes on GitHub lost about 220 series each time to "Connection timed out", while the same load worked from a home connection. The inference (not proven) is that the API's load balancer drops bursts of new connections from GitHub. Two changes:
+
+- Each worker keeps one connection open (`net.get_json_reusing`) and gives up on an unanswered one after 30 s.
+- A series already fetched at the current release (`Series/List` gives it, e.g. `2026.Q3.G.01`) is skipped. The `fetched` table records this; a failed or cut-off fetch is tried again next run. Bump `PARSER` in `unsdg.py` after changing how series are read.

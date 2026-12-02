@@ -8,7 +8,7 @@ from pipeline.connectors import faostat, owid, unsdg
 from pipeline.connectors.worldbank import make_meta, topic_for, unit_from_name
 from pipeline.countries import m49_to_iso3, ne_code
 from pipeline.export import duplicates, export, shapes
-from pipeline.load import connect, save_indicator
+from pipeline.load import connect, run_connector, save_indicator
 
 COUNTRIES = {"DEU": "Germany", "FRA": "France"}
 M49 = {276: "DEU", 250: "FRA"}
@@ -155,3 +155,34 @@ def test_duplicates_keep_one_source_and_skip_nan(tmp_path):
     assert written["replaced"] == {"sdg:TB": "wb:TB"}
     assert "also" not in catalog["wb:TB.LINKED"]
     assert catalog["sdg:OTHER"]["years"] == [2020, 2020]  # the NaN year is left out
+
+
+def test_versioned_jobs_are_fetched_once_per_version_and_retried_after_a_failure():
+    calls = []
+
+    def job(label, ok=True):
+        def run():
+            calls.append(label)
+            if not ok:
+                raise OSError("timed out")
+            return (META | {"id": label}, [("DEU", 2023, 1.0)]) if label != "sdg:EMPTY" else None
+        return run
+
+    class Source:
+        __name__, WORKERS, version, b_ok = "fake", 2, "R1", False
+
+        @classmethod
+        def jobs(cls, countries):
+            return [("sdg:A", job("sdg:A"), cls.version), ("sdg:B", job("sdg:B", cls.b_ok), cls.version),
+                    ("sdg:EMPTY", job("sdg:EMPTY"), cls.version)]
+
+    con = connect(":memory:")
+    assert run_connector(con, Source, COUNTRIES) == ["sdg:B"]
+    calls.clear()
+    Source.b_ok = True
+    assert run_connector(con, Source, COUNTRIES) == []
+    assert calls == ["sdg:B"]  # A is current; EMPTY was looked at and has nothing to save
+    calls.clear()
+    Source.version = "R2"  # a new release refetches everything
+    run_connector(con, Source, COUNTRIES)
+    assert sorted(calls) == ["sdg:A", "sdg:B", "sdg:EMPTY"]

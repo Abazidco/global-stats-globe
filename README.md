@@ -19,7 +19,7 @@ See [SOURCES.md](SOURCES.md) for details and known gaps, and [PLAN.md](PLAN.md) 
 
 ## How it works
 
-Python scripts download every source into one DuckDB file, then export static JSON files that the web page reads. A statistic that two sources publish with the same numbers is shown once, under the first of Our World in Data, World Bank, FAOSTAT and UN SDG; its About section names the other source. There is no server. A GitHub Action reruns everything weekly and redeploys to GitHub Pages. If a source fails, it keeps that source's previous data and the run is marked as failed.
+Python scripts download every source into one DuckDB file, then export static JSON files that the web page reads. A statistic that two sources publish with the same numbers is shown once, under the first of Our World in Data, World Bank, FAOSTAT and UN SDG; its About section names the other source. There is no server. A GitHub Action reruns everything weekly and redeploys to GitHub Pages. If a source fails, it keeps that source's previous data and the run is marked as failed. UN SDG series are only fetched when the UN publishes a new release or when the last fetch failed.
 
 ## Run it locally
 
