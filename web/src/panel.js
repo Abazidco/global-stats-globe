@@ -58,3 +58,23 @@ export function showPanel({ name, iso3, meta, data, year, fmt, color }) {
 export function hidePanel() {
   document.getElementById('panel').hidden = true;
 }
+
+/** Fills the top-10 list. rows come from rankRows; onPick(row) runs when a country is chosen. */
+export function showTop({ rows, meta, year, fmt, color, onPick }) {
+  const set = (id, text) => { document.getElementById(id).textContent = text; };
+  set('top-title', `Top 10 · ${year}`);
+  set('top-unit', rows.length ? [meta.unit, 'highest first'].filter(Boolean).join(' · ') : 'No country has data for this year.');
+  document.getElementById('top-list').replaceChildren(...rows.slice(0, 10).map((r) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    const part = (className, text) => Object.assign(document.createElement('span'), { className, textContent: text });
+    const swatch = part('swatch', '');
+    swatch.style.background = color(r.value); // same color as on the globe
+    button.append(part('t-rank', r.rank), swatch, part('t-name', r.name), part('t-value', fmt.format(r.value)));
+    button.addEventListener('click', () => onPick(r));
+    const li = document.createElement('li');
+    li.append(button);
+    return li;
+  }));
+  document.getElementById('top10').hidden = false;
+}

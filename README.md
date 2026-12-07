@@ -2,7 +2,7 @@
 
 An interactive 3D globe of about 1,850 world statistics (population, economy, health, coffee, safety and more) from public sources, plus live earthquakes.
 
-Pick a statistic in the search box. Countries color by value, hover for numbers, click a country for its trend over time, and drag the year slider. The link in the address bar reopens the same view.
+Pick a statistic in the search box. Countries color by value, hover for numbers, click a country for its trend over time, and drag the year slider. "Top 10" lists the highest countries for the statistic and year on screen. The link in the address bar reopens the same view.
 
 ## Data sources
 

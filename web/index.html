@@ -40,6 +40,7 @@
         <input id="year" type="range" step="1" />
       </div>
       <p class="year" id="year-label"></p>
+      <button class="export-open" id="top-open" type="button" aria-expanded="false" aria-controls="top10">Top 10</button>
       <button class="export-open" id="export-open" type="button">Export PDF</button>
       <details>
         <summary>About this data</summary>
@@ -56,6 +57,13 @@
       <p class="m" id="p-rank"></p>
       <div id="p-spark"></div>
       <p class="m small" id="p-span"></p>
+    </aside>
+
+    <aside class="card panel" id="top10" hidden aria-labelledby="top-title">
+      <button class="close" id="top-close" type="button" aria-label="Close top 10 list">×</button>
+      <h2 id="top-title"></h2>
+      <p class="m small" id="top-unit"></p>
+      <ol id="top-list"></ol>
     </aside>
 
     <aside class="card legend" id="legend" aria-label="Legend" hidden>

@@ -1,10 +1,10 @@
 import Globe from 'globe.gl';
 import { countryCenter, describeMap, fitAltitude } from './view.js';
-import { hidePanel, showPanel } from './panel.js';
+import { hidePanel, showPanel, showTop } from './panel.js';
 import { MAGNITUDES, WINDOWS, initQuakes } from './quakes.js';
 import { latestGoodYear, makeScale } from './scale.js';
 import { initSearch } from './search.js';
-import { buildReport } from './report.js';
+import { buildReport, rankRows } from './report.js';
 
 const DEFAULT = 'wb:SP.POP.TOTL';
 const NO_DATA = 'rgba(120, 130, 150, 0.35)';
@@ -59,10 +59,40 @@ function render(globe, shapes) {
   $('globe-desc').textContent = describeMap({ name: meta.name, unit: meta.unit, year, data: state.data, names: state.names, fmt });
   globe.polygonCapColor((f) => (valueOf(f) == null ? NO_DATA : state.s.scale(valueOf(f))));
   if (state.country) showPanel({ ...state.country, meta, data: state.data, year, fmt, color: state.s.scale });
+  if (!$('top10').hidden) openTop(globe, shapes); // keep an open list in step with the year and statistic
   const url = new URL(location);
   url.searchParams.set('i', meta.id);
   url.searchParams.set('y', year);
   history.replaceState(null, '', url);
+}
+
+function setTop(open) {
+  $('top10').hidden = !open;
+  $('top-open').setAttribute('aria-expanded', String(open));
+}
+
+function openCountry({ iso3, name }) {
+  setTop(false); // the country panel and the list share one spot
+  state.country = { iso3, name };
+  showPanel({ ...state.country, meta: state.meta, data: state.data, year: state.year, fmt, color: state.s.scale });
+}
+
+/** Turns the globe to a country shape and stops the spinning. */
+function face(globe, f) {
+  globe.controls().autoRotate = false;
+  globe.pointOfView({ ...countryCenter(f.geometry), altitude: globe.pointOfView().altitude }, 800);
+}
+
+function openTop(globe, shapes) {
+  showTop({
+    rows: rankRows(state.data, state.names, state.year), meta: state.meta, year: state.year, fmt, color: state.s.scale,
+    onPick: ({ iso3, name }) => {
+      const f = shapes.features.find((x) => x.properties.iso3 === iso3); // two small territories have no shape
+      if (f) face(globe, f);
+      openCountry({ iso3, name });
+      $('p-close').focus(); // the picked button is gone; keep keyboard users in the panel
+    },
+  });
 }
 
 async function selectIndicator(globe, shapes, catalog, search, id, year) {
@@ -142,11 +172,6 @@ async function main() {
   const putAway = () => { if (matchMedia('(pointer: coarse)').matches) document.activeElement.blur(); };
   const search = initSearch({ indicators: catalog.indicators, onPick: (id) => { putAway(); pick(id); } });
 
-  function openCountry({ iso3, name }) {
-    state.country = { iso3, name };
-    showPanel({ ...state.country, meta: state.meta, data: state.data, year: state.year, fmt, color: state.s.scale });
-  }
-
   // keyboard and screen-reader way to pick a country, since the globe itself only takes a pointer
   const byName = new Map(shapes.features.map((f) => [f.properties.name.toLowerCase(), f])); // names are unique
   $('country-list').replaceChildren(...[...byName.values()].map((f) => new Option(f.properties.name))
@@ -158,15 +183,21 @@ async function main() {
     e.target.setAttribute('aria-invalid', String(Boolean(text) && !f));
     if (!f) return;
     e.target.value = f.properties.name;
-    controls.autoRotate = false;
-    globe.pointOfView({ ...countryCenter(f.geometry), altitude: globe.pointOfView().altitude }, 800);
+    face(globe, f);
     openCountry(f.properties);
     putAway();
   });
 
   $('year').addEventListener('input', (e) => { state.year = Number(e.target.value); render(globe, shapes); });
-  const close = () => { state.country = null; hidePanel(); };
+  const close = () => { state.country = null; hidePanel(); setTop(false); };
   $('p-close').addEventListener('click', close);
+  $('top-close').addEventListener('click', () => { setTop(false); $('top-open').focus(); });
+  $('top-open').addEventListener('click', () => {
+    if (!state.meta) return; // still loading
+    const open = $('top10').hidden;
+    close();
+    if (open) { setTop(true); openTop(globe, shapes); }
+  });
 
   // PDF export: choose a year, then the browser's print window saves the report page as a PDF
   $('export-open').addEventListener('click', () => {
